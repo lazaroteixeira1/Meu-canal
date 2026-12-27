@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Meu canal">
+<meta name="theme-color" content="#ffcf24">
+<title>Meu canal</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23ffcf24'/%3E%3Cpath d='M24 18v28l23-14z' fill='%23191712'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@400;600;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#16140d);--ink:light-dark(#191712,#f6f1e2);--soft:light-dark(#625d50,#b5ad98);--fill:light-dark(#f3f0e6,#26231a);--line:light-dark(#d8d3c4,#3b3729);--sun:#ffcf24;--on:#191712;--bad:light-dark(#b3261e,#ff9d94)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Familjen Grotesk",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,p{margin:0}h1{font-size:28px;line-height:1.05}h2{font-size:22px;line-height:1.2}
+button,input,select{font:inherit;color:inherit}
+button,.btn{min-height:44px;padding:8px 16px;border:0;border-radius:10px;background:var(--fill);font-weight:600;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;text-decoration:none;color:inherit}
+button.main{background:var(--on);color:#fff}main button.main,dialog button.main{background:var(--sun);color:var(--on)}
+input{width:100%;min-height:44px;padding:8px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg)}
+:focus-visible{outline:3px solid light-dark(#0b63c4,#8cc2ff);outline-offset:2px}
+[hidden]{display:none!important}
+.wrap{max-width:1200px;margin:auto;padding-inline:max(16px,3vw)}
+header{background:var(--sun);color:var(--on);padding-block:max(18px,env(safe-area-inset-top)) 18px}
+header .wrap{display:grid;gap:14px}
+header form{display:flex;gap:8px}header input{background:#fff;color:#191712;border-color:#191712}
+#msg{min-height:1.5em;font-weight:600}
+main{padding-block:20px 64px;display:grid;gap:24px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:4px}.chips button{flex:none}.chips [aria-pressed=true]{background:var(--ink);color:var(--bg)}
+#screen{aspect-ratio:16/9;background:#000;color:#fff;border-radius:14px;overflow:hidden;display:grid;place-items:center;text-align:center}
+#screen iframe,#host{width:100%;height:100%;border:0;display:block}
+#screen .end{padding:20px;display:grid;gap:12px;justify-items:center}#screen .end a{color:#fff;text-decoration:underline}
+#watch{display:grid;gap:14px;max-width:960px;width:100%;margin-inline:auto}
+#grid,#pendList{list-style:none;margin:0;padding:0;display:grid;gap:24px 16px;grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr))}
+.open{display:block;width:100%;padding:0;background:none;text-align:left;font-weight:400;border-radius:12px}
+.thumb{position:relative;aspect-ratio:16/9;background:var(--fill);border-radius:12px;overflow:hidden;margin-bottom:8px}
+.thumb img{width:100%;height:100%;object-fit:cover;display:block}
+.thumb i{position:absolute;left:0;bottom:0;height:5px;background:var(--sun)}
+.thumb b{position:absolute;right:8px;top:8px;background:#191712;color:#fff;font-size:13px;padding:2px 8px;border-radius:6px}
+.t{font-weight:600;line-height:1.3;overflow-wrap:anywhere}.s{color:var(--soft);font-size:14px}
+.card .row{margin-top:6px}.card .row button{padding:6px 12px;font-size:14px}
+#pend{background:var(--fill);border-radius:14px;padding:18px;display:grid;gap:16px}#pend button{background:var(--bg)}#pend .open{background:none}#pend .main{background:var(--sun)}
+#empty{text-align:center;padding:56px 16px;display:grid;gap:10px;justify-items:center}#empty p{max-width:46ch;color:var(--soft)}
+#toast{position:fixed;left:16px;right:16px;bottom:max(16px,env(safe-area-inset-bottom));margin:auto;max-width:440px;background:var(--ink);color:var(--bg);padding:8px 8px 8px 16px;border-radius:12px;display:flex;justify-content:space-between;align-items:center;gap:12px}#toast button{background:var(--sun);color:var(--on)}
+dialog{border:0;border-radius:16px;padding:20px;width:min(440px,calc(100vw - 32px));background:var(--bg);color:var(--ink)}dialog::backdrop{background:#000a}dialog form{display:grid;gap:14px}label{display:grid;gap:4px;font-weight:600}label.c{display:flex;align-items:center;gap:10px;min-height:44px}label.c input{width:22px;min-height:22px}
+.thumb em{position:absolute;left:8px;top:8px;background:var(--sun);color:var(--on);font-style:normal;font-weight:700;padding:2px 9px;border-radius:6px}
+nav{display:flex;gap:8px}nav button{flex:1;max-width:200px;background:#fff;color:var(--on)}nav [aria-pressed=true]{background:var(--on);color:#fff}
+textarea,select{font:inherit;color:inherit;width:100%;min-height:44px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg)}textarea{min-height:130px;resize:vertical}
+#screen{position:sticky;top:0;z-index:2}
+#note{display:grid;gap:14px;background:var(--fill);border-radius:14px;padding:16px}#note b{font-size:18px}
+#stars{display:grid;grid-template-columns:repeat(auto-fit,minmax(52px,1fr));gap:6px}#stars button{background:var(--bg);padding:0}#types button{background:var(--bg);padding:8px 12px}#types [aria-pressed=true],#stars [aria-pressed=true]{background:var(--sun);color:var(--on)}
+.day{grid-column:1/-1;font-size:18px;margin-bottom:-12px}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <h1>Meu canal</h1>
+  <form id="add"><input id="link" aria-label="Link do YouTube" placeholder="Cole um ou mais links do YouTube" autocomplete="off"><button class="main">Adicionar</button></form>
+  <p id="msg" role="status"></p>
+  <nav><button id="nCanal">Canal</button><button id="nHist">Histórico</button></nav>
+</div></header>
+
+<main class="wrap">
+  <section id="pend" hidden>
+    <div class="row" style="justify-content:space-between"><h2>Indicações para aprovar</h2><button id="allIn" class="main">Aprovar todas</button></div>
+    <ul id="pendList"></ul>
+  </section>
+
+  <section id="watch" hidden>
+    <div id="screen"></div>
+    <div><h2 id="wT"></h2><p id="wS" class="s"></p></div>
+    <div class="row"><button id="done"></button><button id="close">Fechar vídeo</button></div>
+    <div id="note">
+      <div class="row" style="justify-content:space-between"><b>Minha nota: <span id="nota"></span></b><span id="saved" class="s" role="status"></span></div>
+      <div id="stars" role="group" aria-label="Nota de 1 a 10"></div>
+      <div><b>Tipo</b><div class="row" id="types" role="group" aria-label="Tipo do vídeo" style="margin-top:8px"></div></div>
+      <label>Meu resumo<textarea id="sum" placeholder="Do que o vídeo trata e o que vale lembrar"></textarea></label>
+    </div>
+  </section>
+
+  <section id="tools" style="display:grid;gap:12px">
+    <input id="q" type="search" aria-label="Buscar no canal" placeholder="Buscar no meu canal">
+    <div class="chips" id="chips"></div>
+    <select id="sort" aria-label="Ordem do histórico"><option value="tipo">Separado por tipo</option><option value="data">Mais recentes primeiro</option><option value="nota">Maior nota primeiro</option><option value="sem">Falta nota, resumo ou tipo</option></select>
+  </section>
+  <ul id="grid"></ul>
+  <button id="more" hidden>Mostrar mais</button>
+  <section id="empty" hidden><h2 id="eT"></h2><p id="eS"></p></section>
+
+  <section class="row">
+    <button id="copy">Copiar backup completo</button>
+    <label class="c"><input type="checkbox" id="auto"> Tocar o próximo da lista ao terminar</label>
+  </section>
+</main>
+
+<div id="toast" role="status" hidden><span></span><button>Desfazer</button></div>
+<dialog id="dlg"><form method="dialog"><h2>Editar vídeo</h2>
+  <label>Título<input id="eTitle"></label>
+  <label>Tipo<input id="eCat" list="cats" placeholder="Escolha ou escreva um novo"></label><datalist id="cats"></datalist>
+  <div class="row"><button class="main" value="ok">Salvar</button><button value="">Cancelar</button></div>
+</form></dialog>
+
+<script>
+{
+const $=i=>document.getElementById(i), KEY='meu-canal-v1';
+let S={videos:[],pending:[],auto:false,history:[],notes:{}}, view='canal', max=60, cat='', cur=null, player=null, timer=0, editing=null, undo=null, toastT=0;
+try{const d=JSON.parse(localStorage.getItem(KEY));if(d&&Array.isArray(d.videos))S={...S,...d}}catch{}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch{say('O navegador não deixou salvar a lista. Saia do modo anônimo.')}};
+const say=t=>$('msg').textContent=t;
+const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
+const btn=(x,f,c)=>{const b=el('button',c,x);b.type='button';b.onclick=f;return b};
+const url=v=>'https://www.youtube.com/watch?v='+v.id;
+
+// Extrai todos os IDs de vídeo de um texto (links ou lista de backup)
+function ids(text){
+  const out=[],re=/(?:youtu\.be\/|youtube(?:-nocookie)?\.com\/(?:shorts\/|live\/|embed\/|v\/|watch\?(?:[^\s#]*?&)?v=))([\w-]{11})(?![\w-])/g;
+  for(const m of text.matchAll(re))if(!out.includes(m[1]))out.push(m[1]);
+  return out;
+}
+const note=id=>S.notes[id]||{n:0,t:''};
+const TYPES=['Financeiro','Produtividade','Estudo','Conhecimentos gerais'];
+const byName=(a,b)=>a.localeCompare(b,'pt-BR');
+// Tipos padrão primeiro, depois os criados pelo usuário
+function types(){const own=new Set([...S.videos,...S.history].map(v=>v.cat).filter(c=>c&&!TYPES.includes(c)));return[...TYPES,...[...own].sort(byName)]}
+function setCat(v,c){
+  c=c.trim();c=types().find(x=>x.toLowerCase()===c.toLowerCase())||c;
+  v.cat=c;S.history.forEach(h=>{if(h.id===v.id)h.cat=c});save();
+}
+const find=id=>S.videos.find(v=>v.id===id);
+// Histórico: um registro por vídeo por dia, com o horário mais recente
+function log(v){
+  const day=new Date().toDateString(),old=S.history.find(h=>h.id===v.id&&new Date(h.at).toDateString()===day);
+  S.history=[{id:v.id,title:v.title,by:v.by,cat:v.cat||'',at:Date.now()},...S.history.filter(h=>h!==old)].slice(0,3000);save();
+}
+function setNote(id,ch){
+  const n={...note(id),...ch,at:Date.now()};
+  if(n.n||n.t.trim())S.notes[id]=n;else delete S.notes[id];
+  if(S.notes[id]&&!S.history.some(h=>h.id===id))log(cur);
+  save();$('saved').textContent='Salvo';
+}
+function fillNote(){
+  const n=note(cur.id);$('nota').textContent=n.n?n.n+'/10':'sem nota';if(document.activeElement!==$('sum'))$('sum').value=n.t;
+  $('stars').replaceChildren(...Array.from({length:10},(_,i)=>{const k=i+1,b=btn(k,()=>{setNote(cur.id,{n:note(cur.id).n===k?0:k});fillNote();draw()});b.setAttribute('aria-pressed',n.n===k);return b}));
+  $('types').replaceChildren(...types().map(c=>{const b=btn(c,()=>{setCat(cur,cur.cat===c?'':c);$('saved').textContent='Salvo';fillNote();draw()});b.setAttribute('aria-pressed',cur.cat===c);return b}),btn('Outro',()=>edit(cur)));
+}
+const known=id=>S.videos.some(v=>v.id===id);
+
+async function details(v){
+  const u=encodeURIComponent(url(v));
+  for(const a of ['https://www.youtube.com/oembed?format=json&url=','https://noembed.com/embed?url=']){
+    try{const j=await(await fetch(a+u)).json();if(j.title){if(!v.title)v.title=j.title;v.by=j.author_name||'';S.history.forEach(h=>{if(h.id===v.id){h.title=v.title;h.by=v.by}});save();draw();return}}catch{}
+  }
+}
+function insert(list){
+  const fresh=list.filter(id=>!known(id)).map(id=>({id,title:'',by:'',cat:'',t:0,d:0,seen:false}));
+  S.videos.unshift(...fresh);S.pending=S.pending.filter(p=>!list.includes(p.id));
+  save();draw();fresh.forEach(details);return fresh.length;
+}
+$('add').onsubmit=e=>{
+  e.preventDefault();if($('link').value.trim().startsWith('{"meuCanal"'))return restore($('link').value);const l=ids($('link').value);
+  if(!l.length)return say('Não encontrei um link de vídeo do YouTube nesse texto.');
+  const n=insert(l);$('link').value='';cat='';view='canal';$('q').value='';draw();
+  say(n?(n===1?'Vídeo adicionado.':n+' vídeos adicionados.'):'Esse vídeo já está no canal.');
+};
+
+// Backup: junta ao que já existe, sem apagar nada
+function restore(text){
+  let d;try{d=JSON.parse(text)}catch{return say('O backup colado está incompleto.')}
+  const ok=x=>x&&/^[\w-]{11}$/.test(x.id),str=x=>String(x??'');
+  for(const v of [].concat(d.videos||[]).filter(ok))if(!known(v.id))S.videos.push({id:v.id,title:str(v.title),by:str(v.by),cat:str(v.cat),t:+v.t||0,d:+v.d||0,seen:!!v.seen});
+  for(const h of [].concat(d.history||[]).filter(ok))if(+h.at&&!S.history.some(x=>x.id===h.id&&new Date(x.at).toDateString()===new Date(+h.at).toDateString()))S.history.push({id:h.id,title:str(h.title),by:str(h.by),cat:str(h.cat),at:+h.at});
+  S.history.sort((a,b)=>b.at-a.at);
+  for(const [id,n] of Object.entries(d.notes||{}))if(ok({id})&&n&&(!S.notes[id]||(+n.at||0)>(S.notes[id].at||0)))S.notes[id]={n:Math.min(10,Math.max(0,Math.round(+n.n)||0)),t:str(n.t),at:+n.at||0};
+  $('link').value='';save();draw();say('Backup restaurado.');
+}
+
+// Links de indicação: endereço-do-app#add=ID,ID  (entram só depois de aprovados)
+function fromHash(){
+  const m=location.hash.match(/^#add=([\w,-]+)$/);if(!m)return;
+  history.replaceState(null,'',location.pathname+location.search);
+  const l=[...new Set(m[1].split(','))].filter(i=>/^[\w-]{11}$/.test(i)&&!known(i)&&!S.pending.some(p=>p.id===i));
+  const add=l.map(id=>({id,title:'',by:''}));S.pending.push(...add);save();draw();add.forEach(details);
+  say(l.length?'':'Essas indicações já estão no app.');
+}
+addEventListener('hashchange',fromHash);
+$('allIn').onclick=()=>insert(S.pending.map(p=>p.id));
+
+function face(v,click){
+  const b=btn(null,click,'open'),th=el('div','thumb'),im=el('img');
+  im.src='https://i.ytimg.com/vi/'+v.id+'/mqdefault.jpg';im.alt='';im.loading='lazy';th.append(im);
+  if(v.seen)th.append(el('b','','Assistido'));
+  else if(v.d&&v.t>5){const i=el('i');i.style.width=Math.min(100,v.t/v.d*100)+'%';th.append(i)}
+  const nt=note(v.id).n;if(nt)th.append(el('em','',nt+'/10'));
+  b.append(th,el('div','t',v.title||'Vídeo '+v.id),el('div','s',[v.by,v.cat].filter(Boolean).join(' · ')));return b;
+}
+function shown(){
+  const q=$('q').value.trim().toLowerCase();
+  return S.videos.filter(v=>(!cat||(cat==='\0'?!v.seen:v.cat===cat))&&(!q||(v.title+' '+v.by+' '+v.cat+' '+note(v.id).t).toLowerCase().includes(q)));
+}
+function draw(){
+  $('pend').hidden=!S.pending.length;
+  $('pendList').replaceChildren(...S.pending.map(p=>{
+    const li=el('li','card'),r=el('div','row');
+    r.append(btn('Aprovar',()=>insert([p.id]),'main'),btn('Recusar',()=>{S.pending=S.pending.filter(x=>x!==p);save();draw()}));
+    li.append(face(p,()=>insert([p.id])),r);return li}));
+  const hist=view==='hist',src=hist?S.history:S.videos,used=types().filter(c=>src.some(v=>v.cat===c));
+  if(cat&&cat!=='\0'&&!(hist?types():used).includes(cat))cat='';
+  $('chips').replaceChildren(...[['','Todos'],...(hist?[]:[['\0','Não assistidos']]),...(hist?types():used).map(c=>[c,c]),...(hist?[['\0','Sem tipo']]:[])].map(([k,n])=>{
+    const b=btn(n,()=>{cat=k;max=60;draw()});b.setAttribute('aria-pressed',cat===k);return b}));
+  $('cats').replaceChildren(...types().map(c=>{const o=el('option');o.value=c;return o}));
+  $('nCanal').setAttribute('aria-pressed',view==='canal');$('nHist').setAttribute('aria-pressed',view==='hist');
+  $('sort').hidden=view!=='hist';$('q').placeholder=view==='hist'?'Buscar por título ou resumo':'Buscar no meu canal';
+  if(cur){$('wT').textContent=cur.title||'Vídeo '+cur.id;$('wS').textContent=[cur.by,cur.cat].filter(Boolean).join(' · ');$('done').textContent=cur.seen?'Marcar como não assistido':'Marcar como assistido';$('done').hidden=!known(cur.id)}
+  $('auto').checked=S.auto;
+  if(view==='hist')return drawHist();
+  $('more').hidden=true;
+  const l=shown();
+  $('grid').replaceChildren(...l.map(v=>{
+    const li=el('li','card'),r=el('div','row');
+    r.append(btn(S.notes[v.id]?'Ver resumo':'Resumir',()=>review(v)),btn('Editar',()=>edit(v)),btn('Remover',()=>remove(v)));li.append(face(v,()=>play(v)),r);return li}));
+  $('tools').hidden=!S.videos.length;$('empty').hidden=!!l.length;
+  $('eT').textContent=S.videos.length?'Nenhum vídeo com esse filtro':'Seu canal está vazio';
+  $('eS').textContent=S.videos.length?'Mude a busca ou o tipo.':'Cole acima o link de um vídeo do YouTube. Só aparece aqui o que você adicionar ou aprovar.';
+}
+const dayName=t=>{const d=new Date(t),y=new Date();if(d.toDateString()===y.toDateString())return'Hoje';y.setDate(y.getDate()-1);if(d.toDateString()===y.toDateString())return'Ontem';return d.toLocaleDateString('pt-BR',{day:'numeric',month:'long',year:'numeric'})};
+function drawHist(){
+  const q=$('q').value.trim().toLowerCase(),mode=$('sort').value,seen=new Set();
+  let l=S.history.map(h=>({h,v:find(h.id)||{...h,cat:h.cat||'',t:0,d:0,seen:false}})).filter(({v})=>(!cat||(cat==='\0'?!v.cat:v.cat===cat))&&(!q||(v.title+' '+v.by+' '+v.cat+' '+note(v.id).t).toLowerCase().includes(q)));
+  if(mode!=='data')l=l.filter(({h})=>!seen.has(h.id)&&seen.add(h.id));
+  if(mode==='nota')l=l.filter(({h})=>note(h.id).n).sort((a,b)=>note(b.h.id).n-note(a.h.id).n);
+  if(mode==='tipo'){const o=types(),k=v=>v.cat?o.indexOf(v.cat):999;l.sort((a,b)=>k(a.v)-k(b.v))}
+  if(mode==='sem')l=l.filter(({h,v})=>!note(h.id).n||!note(h.id).t.trim()||!v.cat);
+  const out=[];let last='';
+  for(const {h,v} of l.slice(0,max)){
+    const day=dayName(h.at),head=mode==='data'?day:mode==='tipo'?v.cat||'Sem tipo':'';if(head!==last){const d=el('li','day');d.append(el('h3','',head));out.push(d);last=head}
+    const li=el('li','card'),r=el('div','row'),n=note(h.id),hour=new Date(h.at).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
+    li.append(face(v,()=>play(v)),el('div','s','Visto '+(mode==='data'?'às '+hour:day.toLowerCase()+' às '+hour)+' · '+(n.n?'Nota '+n.n+'/10':'Sem nota')+(find(h.id)?'':' · Fora do canal')));
+    r.append(btn(n.t.trim()?'Abrir resumo':'Resumir',()=>review(v)),btn('Tirar do histórico',()=>{const i=S.history.indexOf(h);S.history.splice(i,1);save();draw();toast('Registro removido. Nota e resumo continuam salvos.',()=>S.history.splice(i,0,h))}));
+    if(!find(h.id))r.append(btn('Voltar ao canal',()=>{insert([h.id]);const x=find(h.id);x.title=h.title;x.by=h.by;x.cat=h.cat||'';save();draw()}));
+    li.append(r);out.push(li);
+  }
+  $('grid').replaceChildren(...out);$('more').hidden=l.length<=max;$('tools').hidden=!S.history.length;$('empty').hidden=!!l.length;
+  $('eT').textContent=S.history.length?'Nada encontrado no histórico':'Seu histórico está vazio';
+  $('eS').textContent=S.history.length?'Mude a busca, o tipo ou a ordem.':'Os vídeos que você assistir aparecem aqui, com a sua nota e o seu resumo.';
+}
+const go=x=>{view=x;max=60;cat='';$('q').value='';draw()};
+$('nCanal').onclick=()=>go('canal');$('nHist').onclick=()=>go('hist');
+$('sort').onchange=draw;$('more').onclick=()=>{max+=60;draw()};
+$('sum').oninput=e=>setNote(cur.id,{t:e.target.value});$('sum').onchange=draw;
+$('q').oninput=draw;
+$('auto').onchange=e=>{S.auto=e.target.checked;save()};
+
+function edit(v){editing=v;$('eTitle').value=v.title;$('eCat').value=v.cat;$('dlg').returnValue='';$('dlg').showModal()}
+$('dlg').onclose=()=>{if($('dlg').returnValue==='ok'&&editing){editing.title=$('eTitle').value.trim()||editing.title;setCat(editing,$('eCat').value);S.history.forEach(h=>{if(h.id===editing.id)h.title=editing.title});save();draw();if(cur)fillNote()}editing=null};
+function toast(text,back){
+  undo=()=>{back();save();draw()};
+  $('toast').firstChild.textContent=text;$('toast').hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>$('toast').hidden=true,7000);
+}
+function remove(v){
+  if(cur===v)stop();
+  S.history.forEach(h=>{if(h.id===v.id){h.title=v.title;h.by=v.by;h.cat=v.cat}});
+  const i=S.videos.indexOf(v);S.videos.splice(i,1);save();draw();
+  toast('Vídeo removido do canal.',()=>{if(!known(v.id))S.videos.splice(i,0,v)});
+}
+$('toast').lastChild.onclick=()=>{undo?.();undo=null;$('toast').hidden=true};
+$('copy').onclick=async()=>{
+  if(!S.videos.length&&!S.history.length)return say('Ainda não há nada para copiar.');
+  const t=JSON.stringify({meuCanal:2,videos:S.videos,history:S.history,notes:S.notes});
+  try{await navigator.clipboard.writeText(t);say('Backup copiado. Guarde em uma nota; para restaurar, cole no campo acima.')}catch{$('link').value=t;$('link').select();say('Copie o texto que está no campo acima.')}
+  scrollTo(0,0);
+};
+
+// Player
+let api;
+const loadApi=()=>api||=new Promise((ok,no)=>{
+  if(window.YT?.Player)return ok();
+  window.onYouTubeIframeAPIReady=ok;const s=el('script');s.src='https://www.youtube.com/iframe_api';
+  s.onerror=()=>{api=null;s.remove();no()};document.head.append(s)});
+function kill(){clearInterval(timer);track();try{player?.destroy()}catch{}player=null}
+function track(){try{if(cur&&player?.getDuration){const d=player.getDuration(),t=player.getCurrentTime();if(d&&t){cur.d=d;cur.t=t;save()}}}catch{}}
+function panel(text,...acts){const p=el('div','end');p.append(el('p','',text),...acts);$('screen').replaceChildren(p)}
+const ext=v=>{const a=el('a','','Abrir no YouTube');a.href=url(v);a.target='_blank';a.rel='noopener';return a};
+function show(v){kill();cur=v;$('watch').hidden=false;$('saved').textContent='';$('sum').blur();fillNote();draw();$('watch').scrollIntoView({block:'start'})}
+// Abre o vídeo parado, para reler ou editar o resumo
+function review(v){show(v);panel(v.title||'Vídeo '+v.id,btn('Assistir',()=>play(v),'main'))}
+async function play(v){
+  show(v);let logged=false;
+  if(location.protocol==='file:')return panel('O YouTube só libera a reprodução quando o app está publicado em um endereço https.',ext(v));
+  panel('Carregando…');
+  try{await loadApi()}catch{if(cur===v)panel('Sem conexão com o YouTube.',btn('Tentar de novo',()=>play(v)));return}
+  if(cur!==v)return;
+  const h=el('div');h.id='host';$('screen').replaceChildren(h);
+  const start=!v.seen&&v.t>5&&v.t<v.d-10?Math.floor(v.t):0;
+  player=new YT.Player(h,{width:'100%',height:'100%',videoId:v.id,host:location.hostname==='br.meucanal.app'?'https://www.youtube-nocookie.com':'https://www.youtube.com',
+    playerVars:{autoplay:1,rel:0,playsinline:1,iv_load_policy:3,start,origin:location.origin,hl:'pt-BR'},
+    events:{
+      onStateChange:e=>{if(cur!==v)return;if(e.data===1&&!v.title){v.title=player.getVideoData?.().title||'';save();draw()}if(e.data===1&&!logged){logged=true;log(v);draw()}if(e.data===2)track();if(e.data===0)ended(v)},
+      onError:e=>{if(cur!==v)return;kill();panel([101,150].includes(e.data)?'O dono deste vídeo não permite tocar fora do YouTube.':e.data===100?'Este vídeo foi removido ou é privado.':'Não foi possível tocar este vídeo.',ext(v))}
+    }});
+  timer=setInterval(track,5000);
+}
+// Ao terminar, o player é retirado da tela antes de mostrar sugestões
+function ended(v){
+  const l=shown(),i=l.indexOf(v),n=i>=0?l[i+1]:null;
+  kill();v.seen=true;v.t=0;save();draw();
+  if(S.auto&&n)return play(n);
+  panel(S.notes[v.id]?'Fim do vídeo.':'Fim do vídeo. Registre sua nota e seu resumo abaixo.',btn('Ver de novo',()=>play(v)),...(n?[btn('Próximo: '+(n.title||n.id),()=>play(n))]:[]));
+}
+function stop(){kill();cur=null;$('watch').hidden=true;$('screen').replaceChildren();draw()}
+$('close').onclick=stop;
+$('done').onclick=()=>{cur.seen=!cur.seen;cur.t=0;save();draw()};
+addEventListener('pagehide',track);
+
+// Chamadas feitas pelo app Android: menu Compartilhar e botão Voltar
+window.addShared=t=>{const l=ids(t);cat='';view='canal';$('q').value='';if(!l.length)return say('O texto compartilhado não tem link de vídeo do YouTube.');
+  const n=insert(l);draw();say(n?(n===1?'Vídeo adicionado.':n+' vídeos adicionados.'):'Esse vídeo já está no canal.');scrollTo(0,0)};
+window.goBack=()=>{if($('dlg').open){$('dlg').close('');return true}if(cur){stop();return true}if(view==='hist'){go('canal');return true}return false};
+
+draw();fromHash();S.videos.concat(S.pending).filter(v=>!v.title).forEach(details);
+}
+</script>
+</body>
+</html>
