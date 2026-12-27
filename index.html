@@ -91,8 +91,10 @@ textarea,select{font:inherit;color:inherit;width:100%;min-height:44px;padding:10
   <section id="empty" hidden><h2 id="eT"></h2><p id="eS"></p></section>
 
   <section class="row">
+    <button id="syncBtn">Sincronizar aparelhos</button>
     <button id="copy">Copiar backup completo</button>
     <label class="c"><input type="checkbox" id="auto"> Tocar o próximo da lista ao terminar</label>
+    <p id="sync" class="s" role="status" style="width:100%"></p>
   </section>
 </main>
 
@@ -103,12 +105,29 @@ textarea,select{font:inherit;color:inherit;width:100%;min-height:44px;padding:10
   <div class="row"><button class="main" value="ok">Salvar</button><button value="">Cancelar</button></div>
 </form></dialog>
 
+<dialog id="sDlg"><form id="sForm"><h2>Sincronizar aparelhos</h2>
+  <p>Repita esta configuração, com a mesma chave ou outra, em cada aparelho seu.</p>
+  <label>Repositório privado<input id="sRepo" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="usuario/meu-canal-dados"></label>
+  <label>Chave de acesso do GitHub<input id="sKey" type="password" autocomplete="off"></label>
+  <p class="s">A chave fica salva só neste aparelho e não entra no backup. <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener" style="color:inherit">Criar chave no GitHub</a></p>
+  <p id="sMsg" role="status" style="color:var(--bad)"></p>
+  <div class="row"><button class="main" id="sGo">Conectar</button><button type="button" id="sNo">Cancelar</button><button type="button" id="sOff">Desligar</button></div>
+</form></dialog>
+
 <script>
 {
 const $=i=>document.getElementById(i), KEY='meu-canal-v1';
-let S={videos:[],pending:[],auto:false,history:[],notes:{}}, view='canal', max=60, cat='', cur=null, player=null, timer=0, editing=null, undo=null, toastT=0;
+let S={videos:[],pending:[],auto:false,history:[],notes:{},del:{}}, view='canal', max=60, cat='', cur=null, player=null, timer=0, editing=null, undo=null, toastT=0;
 try{const d=JSON.parse(localStorage.getItem(KEY));if(d&&Array.isArray(d.videos))S={...S,...d}}catch{}
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch{say('O navegador não deixou salvar a lista. Saia do modo anônimo.')}};
+S.videos.forEach((v,i)=>{v.a||=Date.now()-i;v.u||=1});S.pending.forEach((v,i)=>v.a||=Date.now()-i);
+// a = adicionado em, u = alterado em; S.del guarda o que foi removido, para a remoção valer nos outros aparelhos
+const KEYC='meu-canal-sync',REPO='';
+let conf=null,syncT=0,syncAt=0,busy=false,again=false;
+try{conf=JSON.parse(localStorage.getItem(KEYC))}catch{}
+const store=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch{say('O navegador não deixou salvar a lista. Saia do modo anônimo.')}};
+const save=slow=>{store();schedule(slow===true)};
+const touch=v=>{v.u=Date.now()};
+const gone=k=>{S.del[k]=Date.now()};
 const say=t=>$('msg').textContent=t;
 const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
 const btn=(x,f,c)=>{const b=el('button',c,x);b.type='button';b.onclick=f;return b};
@@ -120,6 +139,8 @@ function ids(text){
   for(const m of text.matchAll(re))if(!out.includes(m[1]))out.push(m[1]);
   return out;
 }
+const has=id=>{const n=S.notes[id];return !!n&&(n.n>0||!!n.t.trim())};
+const hk=h=>{const d=new Date(h.at);return'h:'+h.id+':'+d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()};
 const note=id=>S.notes[id]||{n:0,t:''};
 const TYPES=['Financeiro','Produtividade','Estudo','Conhecimentos gerais'];
 const byName=(a,b)=>a.localeCompare(b,'pt-BR');
@@ -127,18 +148,18 @@ const byName=(a,b)=>a.localeCompare(b,'pt-BR');
 function types(){const own=new Set([...S.videos,...S.history].map(v=>v.cat).filter(c=>c&&!TYPES.includes(c)));return[...TYPES,...[...own].sort(byName)]}
 function setCat(v,c){
   c=c.trim();c=types().find(x=>x.toLowerCase()===c.toLowerCase())||c;
-  v.cat=c;S.history.forEach(h=>{if(h.id===v.id)h.cat=c});save();
+  v.cat=c;touch(v);S.history.forEach(h=>{if(h.id===v.id){h.cat=c;touch(h)}});save();
 }
 const find=id=>S.videos.find(v=>v.id===id);
 // Histórico: um registro por vídeo por dia, com o horário mais recente
 function log(v){
   const day=new Date().toDateString(),old=S.history.find(h=>h.id===v.id&&new Date(h.at).toDateString()===day);
-  S.history=[{id:v.id,title:v.title,by:v.by,cat:v.cat||'',at:Date.now()},...S.history.filter(h=>h!==old)].slice(0,3000);save();
+  S.history=[{id:v.id,title:v.title,by:v.by,cat:v.cat||'',at:Date.now(),u:Date.now()},...S.history.filter(h=>h!==old)].slice(0,3000);save();
 }
 function setNote(id,ch){
   const n={...note(id),...ch,at:Date.now()};
-  if(n.n||n.t.trim())S.notes[id]=n;else delete S.notes[id];
-  if(S.notes[id]&&!S.history.some(h=>h.id===id))log(cur);
+  S.notes[id]=n;
+  if(has(id)&&!S.history.some(h=>h.id===id))log(cur);
   save();$('saved').textContent='Salvo';
 }
 function fillNote(){
@@ -151,12 +172,12 @@ const known=id=>S.videos.some(v=>v.id===id);
 async function details(v){
   const u=encodeURIComponent(url(v));
   for(const a of ['https://www.youtube.com/oembed?format=json&url=','https://noembed.com/embed?url=']){
-    try{const j=await(await fetch(a+u)).json();if(j.title){if(!v.title)v.title=j.title;v.by=j.author_name||'';S.history.forEach(h=>{if(h.id===v.id){h.title=v.title;h.by=v.by}});save();draw();return}}catch{}
+    try{const j=await(await fetch(a+u)).json();if(j.title){if(!v.title)v.title=j.title;v.by=j.author_name||'';touch(v);S.history.forEach(h=>{if(h.id===v.id){h.title=v.title;h.by=v.by}});save();draw();return}}catch{}
   }
 }
 function insert(list){
-  const fresh=list.filter(id=>!known(id)).map(id=>({id,title:'',by:'',cat:'',t:0,d:0,seen:false}));
-  S.videos.unshift(...fresh);S.pending=S.pending.filter(p=>!list.includes(p.id));
+  const fresh=list.filter(id=>!known(id)).map((id,i)=>({id,title:'',by:'',cat:'',t:0,d:0,seen:false,a:Date.now()-i,u:Date.now()}));
+  S.videos.unshift(...fresh);S.pending=S.pending.filter(p=>{if(list.includes(p.id)){gone('p:'+p.id);return false}return true});
   save();draw();fresh.forEach(details);return fresh.length;
 }
 $('add').onsubmit=e=>{
@@ -166,23 +187,118 @@ $('add').onsubmit=e=>{
   say(n?(n===1?'Vídeo adicionado.':n+' vídeos adicionados.'):'Esse vídeo já está no canal.');
 };
 
-// Backup: junta ao que já existe, sem apagar nada
-function restore(text){
-  let d;try{d=JSON.parse(text)}catch{return say('O backup colado está incompleto.')}
-  const ok=x=>x&&/^[\w-]{11}$/.test(x.id),str=x=>String(x??'');
-  for(const v of [].concat(d.videos||[]).filter(ok))if(!known(v.id))S.videos.push({id:v.id,title:str(v.title),by:str(v.by),cat:str(v.cat),t:+v.t||0,d:+v.d||0,seen:!!v.seen});
-  for(const h of [].concat(d.history||[]).filter(ok))if(+h.at&&!S.history.some(x=>x.id===h.id&&new Date(x.at).toDateString()===new Date(+h.at).toDateString()))S.history.push({id:h.id,title:str(h.title),by:str(h.by),cat:str(h.cat),at:+h.at});
-  S.history.sort((a,b)=>b.at-a.at);
-  for(const [id,n] of Object.entries(d.notes||{}))if(ok({id})&&n&&(!S.notes[id]||(+n.at||0)>(S.notes[id].at||0)))S.notes[id]={n:Math.min(10,Math.max(0,Math.round(+n.n)||0)),t:str(n.t),at:+n.at||0};
-  $('link').value='';save();draw();say('Backup restaurado.');
+// Dados vindos de backup ou de outro aparelho: só entra o que tem formato válido
+function clean(d){
+  const ok=x=>x&&/^[\w-]{11}$/.test(x.id),str=x=>String(x??''),num=x=>Number.isFinite(+x)?+x:0,arr=x=>Array.isArray(x)?x.filter(ok):[],now=Date.now();
+  return{
+    videos:arr(d.videos).map((v,i)=>({id:v.id,title:str(v.title),by:str(v.by),cat:str(v.cat),t:num(v.t),d:num(v.d),seen:!!v.seen,a:num(v.a)||now-i,u:num(v.u)||1})),
+    pending:arr(d.pending).map(v=>({id:v.id,title:str(v.title),by:str(v.by),a:num(v.a)||now})),
+    history:arr(d.history).filter(h=>num(h.at)).map(h=>({id:h.id,title:str(h.title),by:str(h.by),cat:str(h.cat),at:num(h.at),u:num(h.u)||num(h.at)})),
+    notes:Object.fromEntries(Object.entries(d.notes||{}).filter(([id,n])=>ok({id})&&n).map(([id,n])=>[id,{n:Math.min(10,Math.max(0,Math.round(num(n.n)))),t:str(n.t),at:num(n.at)}])),
+    del:Object.fromEntries(Object.entries(d.del||{}).filter(([k,t])=>/^[vhp]:[\w-]{11}/.test(k)&&num(t)).map(([k,t])=>[k,num(t)]))
+  };
 }
+// Junta dois conjuntos: em cada item vale a alteração mais recente
+function merge(d){
+  const old=Date.now()-180*864e5;
+  for(const [k,t] of Object.entries(d.del))S.del[k]=Math.max(S.del[k]||0,t);
+  for(const k in S.del)if(S.del[k]<old)delete S.del[k];
+  const join=(mine,other,key,when)=>{
+    const m=new Map(mine.map(x=>[key(x),x]));
+    for(const x of other){const h=m.get(key(x));if(!h)m.set(key(x),x);else if(when(x)>when(h))Object.assign(h,x)}
+    return[...m.values()];
+  };
+  const alive=(l,k,when)=>l.filter(x=>!((S.del[k(x)]||0)>=when(x)));
+  S.videos=alive(join(S.videos,d.videos,v=>v.id,v=>v.u),v=>'v:'+v.id,v=>v.u);
+  S.pending=alive(join(S.pending,d.pending,v=>v.id,v=>v.a),v=>'p:'+v.id,v=>v.a).filter(p=>!known(p.id));
+  S.history=alive(join(S.history,d.history,hk,h=>h.u||h.at),hk,h=>h.u||h.at);
+  for(const id in d.notes)if(!S.notes[id]||d.notes[id].at>S.notes[id].at)S.notes[id]=d.notes[id];
+  order();
+}
+const order=()=>{const by=f=>(a,b)=>f(b)-f(a)||(a.id<b.id?-1:1);S.videos.sort(by(v=>v.a));S.pending.sort(by(v=>v.a));S.history.sort(by(h=>h.at));S.history=S.history.slice(0,3000)};
+function pack(){
+  const c=clean(S),sort=o=>Object.fromEntries(Object.entries(o).sort(([a],[b])=>a<b?-1:1));
+  return JSON.stringify({meuCanal:3,...c,notes:sort(c.notes),del:sort(c.del)});
+}
+function restore(text){
+  let d;try{d=clean(JSON.parse(text))}catch{return say('O backup colado está incompleto.')}
+  const now=Date.now(),mine=new Set(S.history.map(hk));d.del={};
+  d.videos.forEach(v=>{if(!known(v.id))v.u=now});d.history.forEach(h=>{if(!mine.has(hk(h)))h.u=now});
+  merge(d);$('link').value='';save();draw();say('Backup restaurado.');
+}
+
+// ---------- Sincronização: um arquivo no repositório privado do usuário
+const FILE='/contents/meu-canal.json';
+const status=t=>{$('sync').textContent=t};
+const gh=(path,o={})=>fetch('https://api.github.com/repos/'+conf.repo+path,{cache:'no-store',...o,headers:{Authorization:'Bearer '+conf.key,Accept:'application/vnd.github+json'}});
+const b64=t=>{const u=new TextEncoder().encode(t);let o='';for(let i=0;i<u.length;i+=8192)o+=String.fromCharCode(...u.subarray(i,i+8192));return btoa(o)};
+const un64=t=>new TextDecoder().decode(Uint8Array.from(atob(t.replace(/\s/g,'')),c=>c.charCodeAt(0)));
+const WHY={401:'A chave é inválida, venceu ou foi revogada.',403:'A chave não tem permissão para gravar. Ela precisa de "Contents: Read and write".',404:'A chave não dá acesso a esse repositório.'};
+class Stop extends Error{}
+const fail=c=>{throw new Stop(WHY[c]||'O GitHub respondeu com o erro '+c+'.')};
+function schedule(slow){
+  if(!conf)return;
+  const at=Date.now()+(slow?3e5:5e3);
+  if(slow&&syncT&&syncAt<=at)return;
+  clearTimeout(syncT);syncAt=at;syncT=setTimeout(sync,at-Date.now());
+}
+async function sync(){
+  if(!conf)return false;
+  if(busy){again=true;return false}
+  busy=true;clearTimeout(syncT);syncT=0;status('Sincronizando…');
+  try{
+    for(let i=0;;i++){
+      let sha,remote='';
+      const g=await gh(FILE);
+      if(g.ok){
+        let j=await g.json();sha=j.sha;
+        if(!j.content&&j.size){const b=await gh('/git/blobs/'+sha);if(!b.ok)fail(b.status);j=await b.json()}
+        remote=un64(j.content||'');
+        let d;try{d=clean(JSON.parse(remote))}catch{throw new Stop('O arquivo de dados no GitHub está danificado. Nada foi alterado.')}
+        const before=pack();merge(d);store();
+        if(pack()!==before){draw();if(cur)fillNote()}
+      }else if(g.status===404){const x=await gh('');if(!x.ok)fail(x.status)}
+      else fail(g.status);
+      const text=pack();
+      if(text===remote)break;
+      const w=await gh(FILE,{method:'PUT',body:JSON.stringify({message:'Atualiza dados do canal',content:b64(text),...(sha?{sha}:{})})});
+      if(w.ok)break;
+      if(![409,422].includes(w.status)||i>3)fail(w.status===404?403:w.status);
+    }
+    status('Sincronizado às '+new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}));return true;
+  }catch(e){status(e instanceof Stop?e.message:'Sem conexão. As mudanças serão enviadas depois.');return false}
+  finally{busy=false;if(again){again=false;schedule()}}
+}
+$('syncBtn').onclick=()=>{
+  const user=location.hostname.endsWith('.github.io')?location.hostname.split('.')[0]:'';
+  $('sRepo').value=conf?.repo||REPO||(user?user+'/meu-canal-dados':'');$('sKey').value='';$('sKey').placeholder=conf?'Chave já salva neste aparelho':'github_pat_…';
+  $('sMsg').textContent='';$('sOff').hidden=!conf;$('sDlg').showModal();
+};
+$('sForm').onsubmit=async e=>{
+  e.preventDefault();
+  const repo=$('sRepo').value.trim().replace(/^https:\/\/github\.com\//,'').replace(/\/$/,''),key=$('sKey').value.trim()||conf?.key||'';
+  if(!/^[\w.-]+\/[\w.-]+$/.test(repo))return $('sMsg').textContent='Informe o repositório no formato usuario/nome.';
+  if(!key)return $('sMsg').textContent='Cole a chave de acesso.';
+  const prev=conf;conf={repo,key};$('sGo').disabled=true;$('sMsg').textContent='Conectando…';
+  while(busy)await new Promise(r=>setTimeout(r,200));
+  let open=null;try{const x=await gh('');if(!x.ok)open=WHY[x.status]||'O GitHub respondeu com o erro '+x.status+'.';else if(!(await x.json()).private)open='Esse repositório é público. Use um privado, para seus resumos não ficarem expostos.'}catch{open='Sem conexão com o GitHub.'}
+  const good=!open&&await sync();$('sGo').disabled=false;
+  if(!good){conf=prev;$('sMsg').textContent=open||$('sync').textContent;return}
+  try{localStorage.setItem(KEYC,JSON.stringify(conf))}catch{}
+  $('sKey').value='';$('sDlg').close();say('Sincronização ativada neste aparelho.');
+};
+$('sOff').onclick=()=>{conf=null;clearTimeout(syncT);try{localStorage.removeItem(KEYC)}catch{}status('Sincronização desligada neste aparelho.');$('sDlg').close()};
+$('sNo').onclick=()=>$('sDlg').close();
+document.addEventListener('visibilitychange',()=>{if(document.hidden)track();sync()});
+addEventListener('online',sync);
+setInterval(()=>{if(!document.hidden)sync()},12e4);
 
 // Links de indicação: endereço-do-app#add=ID,ID  (entram só depois de aprovados)
 function fromHash(){
   const m=location.hash.match(/^#add=([\w,-]+)$/);if(!m)return;
   history.replaceState(null,'',location.pathname+location.search);
   const l=[...new Set(m[1].split(','))].filter(i=>/^[\w-]{11}$/.test(i)&&!known(i)&&!S.pending.some(p=>p.id===i));
-  const add=l.map(id=>({id,title:'',by:''}));S.pending.push(...add);save();draw();add.forEach(details);
+  const add=l.map((id,i)=>({id,title:'',by:'',a:Date.now()-i}));S.pending.push(...add);save();draw();add.forEach(details);
   say(l.length?'':'Essas indicações já estão no app.');
 }
 addEventListener('hashchange',fromHash);
@@ -204,7 +320,7 @@ function draw(){
   $('pend').hidden=!S.pending.length;
   $('pendList').replaceChildren(...S.pending.map(p=>{
     const li=el('li','card'),r=el('div','row');
-    r.append(btn('Aprovar',()=>insert([p.id]),'main'),btn('Recusar',()=>{S.pending=S.pending.filter(x=>x!==p);save();draw()}));
+    r.append(btn('Aprovar',()=>insert([p.id]),'main'),btn('Recusar',()=>{S.pending=S.pending.filter(x=>x.id!==p.id);gone('p:'+p.id);save();draw()}));
     li.append(face(p,()=>insert([p.id])),r);return li}));
   const hist=view==='hist',src=hist?S.history:S.videos,used=types().filter(c=>src.some(v=>v.cat===c));
   if(cat&&cat!=='\0'&&!(hist?types():used).includes(cat))cat='';
@@ -220,7 +336,7 @@ function draw(){
   const l=shown();
   $('grid').replaceChildren(...l.map(v=>{
     const li=el('li','card'),r=el('div','row');
-    r.append(btn(S.notes[v.id]?'Ver resumo':'Resumir',()=>review(v)),btn('Editar',()=>edit(v)),btn('Remover',()=>remove(v)));li.append(face(v,()=>play(v)),r);return li}));
+    r.append(btn(has(v.id)?'Ver resumo':'Resumir',()=>review(v)),btn('Editar',()=>edit(v)),btn('Remover',()=>remove(v)));li.append(face(v,()=>play(v)),r);return li}));
   $('tools').hidden=!S.videos.length;$('empty').hidden=!!l.length;
   $('eT').textContent=S.videos.length?'Nenhum vídeo com esse filtro':'Seu canal está vazio';
   $('eS').textContent=S.videos.length?'Mude a busca ou o tipo.':'Cole acima o link de um vídeo do YouTube. Só aparece aqui o que você adicionar ou aprovar.';
@@ -238,8 +354,8 @@ function drawHist(){
     const day=dayName(h.at),head=mode==='data'?day:mode==='tipo'?v.cat||'Sem tipo':'';if(head!==last){const d=el('li','day');d.append(el('h3','',head));out.push(d);last=head}
     const li=el('li','card'),r=el('div','row'),n=note(h.id),hour=new Date(h.at).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
     li.append(face(v,()=>play(v)),el('div','s','Visto '+(mode==='data'?'às '+hour:day.toLowerCase()+' às '+hour)+' · '+(n.n?'Nota '+n.n+'/10':'Sem nota')+(find(h.id)?'':' · Fora do canal')));
-    r.append(btn(n.t.trim()?'Abrir resumo':'Resumir',()=>review(v)),btn('Tirar do histórico',()=>{const i=S.history.indexOf(h);S.history.splice(i,1);save();draw();toast('Registro removido. Nota e resumo continuam salvos.',()=>S.history.splice(i,0,h))}));
-    if(!find(h.id))r.append(btn('Voltar ao canal',()=>{insert([h.id]);const x=find(h.id);x.title=h.title;x.by=h.by;x.cat=h.cat||'';save();draw()}));
+    r.append(btn(n.t.trim()?'Abrir resumo':'Resumir',()=>review(v)),btn('Tirar do histórico',()=>{S.history=S.history.filter(x=>x!==h);gone(hk(h));save();draw();toast('Registro removido. Nota e resumo continuam salvos.',()=>{touch(h);S.history=[...S.history.filter(x=>hk(x)!==hk(h)),h].sort((a,b)=>b.at-a.at)})}));
+    if(!find(h.id))r.append(btn('Voltar ao canal',()=>{insert([h.id]);const x=find(h.id);x.title=h.title;x.by=h.by;x.cat=h.cat||'';touch(x);save();draw()}));
     li.append(r);out.push(li);
   }
   $('grid').replaceChildren(...out);$('more').hidden=l.length<=max;$('tools').hidden=!S.history.length;$('empty').hidden=!!l.length;
@@ -254,7 +370,7 @@ $('q').oninput=draw;
 $('auto').onchange=e=>{S.auto=e.target.checked;save()};
 
 function edit(v){editing=v;$('eTitle').value=v.title;$('eCat').value=v.cat;$('dlg').returnValue='';$('dlg').showModal()}
-$('dlg').onclose=()=>{if($('dlg').returnValue==='ok'&&editing){editing.title=$('eTitle').value.trim()||editing.title;setCat(editing,$('eCat').value);S.history.forEach(h=>{if(h.id===editing.id)h.title=editing.title});save();draw();if(cur)fillNote()}editing=null};
+$('dlg').onclose=()=>{if($('dlg').returnValue==='ok'&&editing){editing.title=$('eTitle').value.trim()||editing.title;touch(editing);setCat(editing,$('eCat').value);S.history.forEach(h=>{if(h.id===editing.id){h.title=editing.title;touch(h)}});save();draw();if(cur)fillNote()}editing=null};
 function toast(text,back){
   undo=()=>{back();save();draw()};
   $('toast').firstChild.textContent=text;$('toast').hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>$('toast').hidden=true,7000);
@@ -262,13 +378,13 @@ function toast(text,back){
 function remove(v){
   if(cur===v)stop();
   S.history.forEach(h=>{if(h.id===v.id){h.title=v.title;h.by=v.by;h.cat=v.cat}});
-  const i=S.videos.indexOf(v);S.videos.splice(i,1);save();draw();
-  toast('Vídeo removido do canal.',()=>{if(!known(v.id))S.videos.splice(i,0,v)});
+  const i=S.videos.indexOf(v);S.videos.splice(i,1);gone('v:'+v.id);save();draw();
+  toast('Vídeo removido do canal.',()=>{if(!known(v.id)){touch(v);S.videos.splice(i,0,v)}});
 }
 $('toast').lastChild.onclick=()=>{undo?.();undo=null;$('toast').hidden=true};
 $('copy').onclick=async()=>{
   if(!S.videos.length&&!S.history.length)return say('Ainda não há nada para copiar.');
-  const t=JSON.stringify({meuCanal:2,videos:S.videos,history:S.history,notes:S.notes});
+  const t=pack();
   try{await navigator.clipboard.writeText(t);say('Backup copiado. Guarde em uma nota; para restaurar, cole no campo acima.')}catch{$('link').value=t;$('link').select();say('Copie o texto que está no campo acima.')}
   scrollTo(0,0);
 };
@@ -280,7 +396,7 @@ const loadApi=()=>api||=new Promise((ok,no)=>{
   window.onYouTubeIframeAPIReady=ok;const s=el('script');s.src='https://www.youtube.com/iframe_api';
   s.onerror=()=>{api=null;s.remove();no()};document.head.append(s)});
 function kill(){clearInterval(timer);track();try{player?.destroy()}catch{}player=null}
-function track(){try{if(cur&&player?.getDuration){const d=player.getDuration(),t=player.getCurrentTime();if(d&&t){cur.d=d;cur.t=t;save()}}}catch{}}
+function track(slow){try{if(cur&&player?.getDuration){const d=player.getDuration(),t=player.getCurrentTime();if(d&&t){if(Math.abs(t-cur.t)>1){cur.d=d;cur.t=t;touch(cur);save(slow)}}}}catch{}}
 function panel(text,...acts){const p=el('div','end');p.append(el('p','',text),...acts);$('screen').replaceChildren(p)}
 const ext=v=>{const a=el('a','','Abrir no YouTube');a.href=url(v);a.target='_blank';a.rel='noopener';return a};
 function show(v){kill();cur=v;$('watch').hidden=false;$('saved').textContent='';$('sum').blur();fillNote();draw();$('watch').scrollIntoView({block:'start'})}
@@ -300,26 +416,26 @@ async function play(v){
       onStateChange:e=>{if(cur!==v)return;if(e.data===1&&!v.title){v.title=player.getVideoData?.().title||'';save();draw()}if(e.data===1&&!logged){logged=true;log(v);draw()}if(e.data===2)track();if(e.data===0)ended(v)},
       onError:e=>{if(cur!==v)return;kill();panel([101,150].includes(e.data)?'O dono deste vídeo não permite tocar fora do YouTube.':e.data===100?'Este vídeo foi removido ou é privado.':'Não foi possível tocar este vídeo.',ext(v))}
     }});
-  timer=setInterval(track,5000);
+  timer=setInterval(()=>track(true),5000);
 }
 // Ao terminar, o player é retirado da tela antes de mostrar sugestões
 function ended(v){
   const l=shown(),i=l.indexOf(v),n=i>=0?l[i+1]:null;
-  kill();v.seen=true;v.t=0;save();draw();
+  kill();v.seen=true;v.t=0;touch(v);save();draw();
   if(S.auto&&n)return play(n);
-  panel(S.notes[v.id]?'Fim do vídeo.':'Fim do vídeo. Registre sua nota e seu resumo abaixo.',btn('Ver de novo',()=>play(v)),...(n?[btn('Próximo: '+(n.title||n.id),()=>play(n))]:[]));
+  panel(has(v.id)?'Fim do vídeo.':'Fim do vídeo. Registre sua nota e seu resumo abaixo.',btn('Ver de novo',()=>play(v)),...(n?[btn('Próximo: '+(n.title||n.id),()=>play(n))]:[]));
 }
 function stop(){kill();cur=null;$('watch').hidden=true;$('screen').replaceChildren();draw()}
 $('close').onclick=stop;
-$('done').onclick=()=>{cur.seen=!cur.seen;cur.t=0;save();draw()};
-addEventListener('pagehide',track);
+$('done').onclick=()=>{cur.seen=!cur.seen;cur.t=0;touch(cur);save();draw()};
+addEventListener('pagehide',()=>track());
 
 // Chamadas feitas pelo app Android: menu Compartilhar e botão Voltar
 window.addShared=t=>{const l=ids(t);cat='';view='canal';$('q').value='';if(!l.length)return say('O texto compartilhado não tem link de vídeo do YouTube.');
   const n=insert(l);draw();say(n?(n===1?'Vídeo adicionado.':n+' vídeos adicionados.'):'Esse vídeo já está no canal.');scrollTo(0,0)};
-window.goBack=()=>{if($('dlg').open){$('dlg').close('');return true}if(cur){stop();return true}if(view==='hist'){go('canal');return true}return false};
+window.goBack=()=>{if($('dlg').open){$('dlg').close('');return true}if($('sDlg').open){$('sDlg').close();return true}if(cur){stop();return true}if(view==='hist'){go('canal');return true}return false};
 
-draw();fromHash();S.videos.concat(S.pending).filter(v=>!v.title).forEach(details);
+draw();fromHash();sync();S.videos.concat(S.pending).filter(v=>!v.title).forEach(details);
 }
 </script>
 </body>
